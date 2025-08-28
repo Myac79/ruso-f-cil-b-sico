@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ruso Fácil</title>
+  <link rel="manifest" href="#manifest">
+  <link rel="icon" href="image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇷🇺</text></svg>">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #E3F2FD; color: #1565C0; line-height: 1.6; padding: 20px; }
+    .app { max-width: 500px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    header { background: #0D47A1; color: white; padding: 20px; text-align: center; }
+    h1 { font-size: 24px; font-weight: bold; }
+    .content { padding: 20px; }
+    .card { background: #FFF; border: 1px solid #BDBDBD; border-radius: 12px; padding: 16px; margin: 16px 0; }
+    .cyrylic { font-size: 28px; color: #D32F2F; text-align: center; margin: 10px 0; }
+    .transcription, .translation { font-size: 16px; color: #555; margin: 6px 0; text-align: center; }
+    .btn { display: block; width: 100%; padding: 12px; margin: 10px 0; background: #1976D2; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+    .btn:hover { background: #0D47A1; }
+    .btn:disabled { background: #BDBDBD; cursor: not-allowed; }
+    input, .speed-slider { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #BDBDBD; border-radius: 8px; font-size: 16px; }
+    .message { padding: 12px; margin: 10px 0; background: #E8F5E8; border: 1px solid #4CAF50; border-radius: 8px; color: #2E7D32; font-weight: bold; }
+    .error { background: #FFEBEE; border-color: #F44336; color: #C62828; }
+    .navigation { display: flex; justify-content: space-between; }
+    footer { text-align: center; padding: 20px; color: #777; font-size: 14px; }
+    .lesson-menu { list-style: none; max-height: 300px; overflow-y: auto; border: 1px solid #BDBDBD; border-radius: 8px; margin: 10px 0; }
+    .lesson-menu li { padding: 12px 16px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; cursor: pointer; }
+    .lesson-menu li:hover { background: #E3F2FD; }
+    .lesson-menu li.completed { color: #4CAF50; font-weight: bold; }
+    .lesson-menu li.current { background: #BBDEFB; }
+    .check { color: #4CAF50; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <header>
+      <h1>🇷🇺 Ruso Fácil</h1>
+    </header>
+
+    <div class="content">
+      <ul class="lesson-menu" id="lessonMenu"></ul>
+    </div>
+
+    <div class="content" id="lessonContent">
+      <div class="card">
+        <p><strong id="lessonTitle">Lección 1: Saludos</strong></p>
+        <p class="cyrylic" id="cyrylic">Привет! Как дела?</p>
+        <p class="transcription" id="transcription">Transcripción: Privet! Kak dela?</p>
+        <p class="translation" id="translation">Español: ¡Hola! ¿Cómo estás?</p>
+      </div>
+
+      <div class="card">
+        <label>Velocidad del audio: <span id="speedValue">1.0x</span></label>
+        <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="speed-slider" id="speedSlider">
+        <button class="btn" id="playBtn">▶️ Escuchar</button>
+        <button class="btn" id="pauseBtn">⏸️ Pausa</button>
+      </div>
+
+      <div class="card">
+        <p><strong>Ejercicio: Escribe lo que escuchaste</strong></p>
+        <input type="text" placeholder="Escribe en ruso..." id="answerInput">
+        <button class="btn" id="checkBtn">✅ Verificar</button>
+        <div id="result"></div>
+      </div>
+
+      <div class="card">
+        <p><strong>Practica con tu voz</strong></p>
+        <button class="btn" id="micBtn">🎤 Habla ahora</button>
+        <div id="speechResult"></div>
+      </div>
+
+      <div class="card" style="text-align: center;">
+        <div class="navigation">
+          <button class="btn" id="prevBtn" disabled>⬅️ Anterior</button>
+          <button class="btn" id="nextBtn">Siguiente ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Ruso Fácil – Aprende ruso con audio y pronunciación
+    </footer>
+  </div>
+
+  <script>
+    // === 150 LECCIONES ORGANIZADAS POR NIVELES ===
+    const lessons = [
+      // --- A1: Básico (1-40) ---
+      { title: "1. Saludos", cyrylic: "Привет! Как дела?", transcription: "Privet! Kak dela?", translation: "¡Hola! ¿Cómo estás?" },
+      { title: "2. Despedidas", cyrylic: "Пока!", transcription: "Poka!", translation: "¡Adiós!" },
+      { title: "3. Gracias", cyrylic: "Спасибо!", transcription: "Spasibo!", translation: "¡Gracias!" },
+      { title: "4. Por favor", cyrylic: "Пожалуйста", transcription: "Pozhaluysta", translation: "Por favor" },
+      { title: "5. Lo siento", cyrylic: "Извините", transcription: "Izvinite", translation: "Lo siento" },
+      { title: "6. Sí", cyrylic: "Да", transcription: "Da", translation: "Sí" },
+      { title: "7. No", cyrylic: "Нет", transcription: "Net", translation: "No" },
+      { title: "8. ¿Cómo te llamas?", cyrylic: "Как тебя зовут?", transcription: "Kak tebya zovut?", translation: "¿Cómo te llamas?" },
+      { title: "9. Me llamo...", cyrylic: "Меня зовут...", transcription: "Menya zovut...", translation: "Me llamo..." },
+      { title: "10. Mucho gusto", cyrylic: "Очень приятно", transcription: "Ochen' priyatno", translation: "Mucho gusto" },
+
+      { title: "11. Uno", cyrylic: "Один", transcription: "Odin", translation: "Uno" },
+      { title: "12. Dos", cyrylic: "Два", transcription: "Dva", translation: "Dos" },
+      { title: "13. Tres", cyrylic: "Три", transcription: "Tri", translation: "Tres" },
+      { title: "14. Rojo", cyrylic: "Красный", transcription: "Krasnyy", translation: "Rojo" },
+      { title: "15. Azul", cyrylic: "Синий", transcription: "Siniy", translation: "Azul" },
+      { title: "16. Casa", cyrylic: "Дом", transcription: "Dom", translation: "Casa" },
+      { title: "17. Agua", cyrylic: "Вода", transcription: "Voda", translation: "Agua" },
+      { title: "18. Pan", cyrylic: "Хлеб", transcription: "Khleb", translation: "Pan" },
+      { title: "19. Café", cyrylic: "Кофе", transcription: "Kofe", translation: "Café" },
+      { title: "20. Tengo hambre", cyrylic: "Я голоден", transcription: "Ya goloden", translation: "Tengo hambre" },
+
+      { title: "21. Tengo sed", cyrylic: "Я хочу пить", transcription: "Ya khochu pit'", translation: "Tengo sed" },
+      { title: "22. ¿Dónde está el baño?", cyrylic: "Где туалет?", transcription: "Gde tualet?", translation: "¿Dónde está el baño?" },
+      { title: "23. Ayuda", cyrylic: "Помогите!", transcription: "Pomogite!", translation: "¡Ayuda!" },
+      { title: "24. Padre", cyrylic: "Папа", transcription: "Papa", translation: "Padre" },
+      { title: "25. Madre", cyrylic: "Мама", transcription: "Mama", translation: "Madre" },
+      { title: "26. Hermano", cyrylic: "Брат", transcription: "Brat", translation: "Hermano" },
+      { title: "27. Hermana", cyrylic: "Сестра", transcription: "Sestra", translation: "Hermana" },
+      { title: "28. Niño", cyrylic: "Ребёнок", transcription: "Rebyonok", translation: "Niño" },
+      { title: "29. Mujer", cyrylic: "Женщина", transcription: "Zhenshchina", translation: "Mujer" },
+      { title: "30. Hombre", cyrylic: "Мужчина", transcription: "Muzhchina", translation: "Hombre" },
+
+      { title: "31. Hoy", cyrylic: "Сегодня", transcription: "Segodnya", translation: "Hoy" },
+      { title: "32. Mañana", cyrylic: "Завтра", transcription: "Zavtra", translation: "Mañana" },
+      { title: "33. Ayer", cyrylic: "Вчера", transcription: "Vchera", translation: "Ayer" },
+      { title: "34. Bien", cyrylic: "Хорошо", transcription: "Khorosho", translation: "Bien" },
+      { title: "35. Mal", cyrylic: "Плохо", transcription: "Ploho", translation: "Mal" },
+      { title: "36. ¿Qué es esto?", cyrylic: "Что это?", transcription: "Chto eto?", translation: "¿Qué es esto?" },
+      { title: "37. No entiendo", cyrylic: "Я не понимаю", transcription: "Ya ne ponimayu", translation: "No entiendo" },
+      { title: "38. Repite", cyrylic: "Повтори", transcription: "Povtori", translation: "Repite" },
+      { title: "39. Lento", cyrylic: "Медленно", transcription: "Medlenno", translation: "Lento" },
+      { title: "40. Rápido", cyrylic: "Быстро", transcription: "Bystro", translation: "Rápido" },
+
+      // --- A2: Elementales (41-80) ---
+      { title: "41. ¿Cuánto cuesta?", cyrylic: "Сколько стоит?", transcription: "Skol'ko stoit?", translation: "¿Cuánto cuesta?" },
+      { title: "42. Quiero comprar", cyrylic: "Я хочу купить", transcription: "Ya khochu kupit'", translation: "Quiero comprar" },
+      { title: "43. En el restaurante", cyrylic: "В ресторане", transcription: "V restorane", translation: "En el restaurante" },
+      { title: "44. La cuenta, por favor", cyrylic: "Счёт, пожалуйста", transcription: "Schyot, pozhaluysta", translation: "La cuenta, por favor" },
+      { title: "45. Tren", cyrylic: "Поезд", transcription: "Poezd", translation: "Tren" },
+      { title: "46. Estación", cyrylic: "Вокзал", transcription: "Vokzal", translation: "Estación" },
+      { title: "47. Autobús", cyrylic: "Автобус", transcription: "Avtobus", translation: "Autobús" },
+      { title: "48. Taxi", cyrylic: "Такси", transcription: "Taksi", translation: "Taxi" },
+      { title: "49. ¿Dónde está...?", cyrylic: "Где...?", transcription: "Gde...?", translation: "¿Dónde está...?" },
+      { title: "50. A la derecha", cyrylic: "Направо", transcription: "Napravo", translation: "A la derecha" },
+
+      { title: "51. A la izquierda", cyrylic: "Налево", transcription: "Nalevo", translation: "A la izquierda" },
+      { title: "52. Llueve", cyrylic: "Идёт дождь", transcription: "Idyot dozhd'", translation: "Llueve" },
+      { title: "53. Hace sol", cyrylic: "Солнечно", transcription: "Solnechno", translation: "Hace sol" },
+      { title: "54. Frío", cyrylic: "Холодно", transcription: "Kholodno", translation: "Frío" },
+      { title: "55. Calor", cyrylic: "Жарко", transcription: "Zharko", translation: "Calor" },
+      { title: "56. Mi nombre es", cyrylic: "Меня зовут", transcription: "Menya zovut", translation: "Me llamo" },
+      { title: "57. ¿De dónde eres?", cyrylic: "Откуда ты?", transcription: "Otkuda ty?", translation: "¿De dónde eres?" },
+      { title: "58. Soy de España", cyrylic: "Я из Испании", transcription: "Ya iz Ispanii", translation: "Soy de España" },
+      { title: "59. Hablas rápido", cyrylic: "Ты говоришь быстро", transcription: "Ty govorish' bystro", translation: "Hablas rápido" },
+      { title: "60. Entiendo un poco", cyrylic: "Я немного понимаю", transcription: "Ya nemnogo ponimayu", translation: "Entiendo un poco" },
+
+      { title: "61. ¿Qué hora es?", cyrylic: "Который час?", transcription: "Kotoryy chas?", translation: "¿Qué hora es?" },
+      { title: "62. Son las tres", cyrylic: "Сейчас три часа", transcription: "Seichas tri chasa", translation: "Son las tres" },
+      { title: "63. Mano", cyrylic: "Рука", transcription: "Ruka", translation: "Mano" },
+      { title: "64. Pie", cyrylic: "Нога", transcription: "Noga", translation: "Pie" },
+      { title: "65. Cabeza", cyrylic: "Голова", transcription: "Golova", translation: "Cabeza" },
+      { title: "66. Ojos", cyrylic: "Глаза", transcription: "Glaza", translation: "Ojos" },
+      { title: "67. Médico", cyrylic: "Врач", transcription: "Vrach", translation: "Médico" },
+      { title: "68. Me duele", cyrylic: "У меня болит", transcription: "U menya bolit", translation: "Me duele" },
+      { title: "69. Ayer llovió", cyrylic: "Вчера шёл дождь", transcription: "Vchera shyol dozhd'", translation: "Ayer llovió" },
+      { title: "70. Mañana hará sol", cyrylic: "Завтра будет солнечно", transcription: "Zavtra budet solnechno", translation: "Mañana hará sol" },
+
+      { title: "71. ¿Puedes ayudarme?", cyrylic: "Вы можете помочь мне?", transcription: "Vy mozhete pomoch' mne?", translation: "¿Puedes ayudarme?" },
+      { title: "72. No sé", cyrylic: "Я не знаю", transcription: "Ya ne znayu", translation: "No sé" },
+      { title: "73. Está lejos", cyrylic: "Это далеко", transcription: "Eto daleko", translation: "Está lejos" },
+      { title: "74. Está cerca", cyrylic: "Это близко", transcription: "Eto blizko", translation: "Está cerca" },
+      { title: "75. Necesito", cyrylic: "Мне нужно", transcription: "Mne nuzhno", translation: "Necesito" },
+      { title: "76. ¿Qué significa?", cyrylic: "Что это значит?", transcription: "Chto eto znachit?", translation: "¿Qué significa?" },
+      { title: "77. Te quiero", cyrylic: "Я тебя люблю", transcription: "Ya tebya lyublyu", translation: "Te quiero" },
+      { title: "78. Buenos días", cyrylic: "Доброе утро", transcription: "Dobroe utro", translation: "Buenos días" },
+      { title: "79. Buenas noches", cyrylic: "Спокойной ночи", transcription: "Spokoynoy nochi", translation: "Buenas noches" },
+      { title: "80. Buenas tardes", cyrylic: "Добрый день", transcription: "Dobryy den'", translation: "Buenas tardes" },
+
+      // --- B1: Intermedio (81-120) ---
+      { title: "81. ¿Qué opinas?", cyrylic: "Что ты думаешь?", transcription: "Chto ty dumayesh'?", translation: "¿Qué opinas?" },
+      { title: "82. En mi opinión", cyrylic: "По-моему", transcription: "Po-moyemu", translation: "En mi opinión" },
+      { title: "83. Trabajo en...", cyrylic: "Я работаю в...", transcription: "Ya rabotayu v...", translation: "Trabajo en..." },
+      { title: "84. Me gusta", cyrylic: "Мне нравится", transcription: "Mne nravitsya", translation: "Me gusta" },
+      { title: "85. No me gusta", cyrylic: "Мне не нравится", transcription: "Mne ne nravitsya", translation: "No me gusta" },
+      { title: "86. Prefiero", cyrylic: "Я предпочитаю", transcription: "Ya predpochitayu", translation: "Prefiero" },
+      { title: "87. Tengo razón", cyrylic: "Я прав(а)", transcription: "Ya prav(a)", translation: "Tengo razón" },
+      { title: "88. Estás equivocado", cyrylic: "Ты не прав", transcription: "Ty ne prav", translation: "Estás equivocado" },
+      { title: "89. ¿Qué pasó?", cyrylic: "Что случилось?", transcription: "Chto sluchilos'?", translation: "¿Qué pasó?" },
+      { title: "90. Ayer fui al cine", cyrylic: "Вчера я ходил в кино", transcription: "Vchera ya khodil v kino", translation: "Ayer fui al cine" },
+
+      { title: "91. He terminado", cyrylic: "Я закончил", transcription: "Ya zakonchil", translation: "He terminado" },
+      { title: "92. Todavía no", cyrylic: "Ещё нет", transcription: "Yeshchyo net", translation: "Todavía no" },
+      { title: "93. Ya", cyrylic: "Уже", transcription: "Uzhe", translation: "Ya" },
+      { title: "94. Nunca", cyrylic: "Никогда", transcription: "Nikogda", translation: "Nunca" },
+      { title: "95. Siempre", cyrylic: "Всегда", transcription: "Vsegda", translation: "Siempre" },
+      { title: "96. A menudo", cyrylic: "Часто", transcription: "Chasto", translation: "A menudo" },
+      { title: "97. Ayer estuvo bien", cyrylic: "Вчера было хорошо", transcription: "Vchera bylo khorosho", translation: "Ayer estuvo bien" },
+      { title: "98. ¿Qué vas a hacer?", cyrylic: "Что ты будешь делать?", transcription: "Chto ty budesh' delat'?", translation: "¿Qué vas a hacer?" },
+      { title: "99. Voy a estudiar", cyrylic: "Я буду учиться", transcription: "Ya budu uchit'sya", translation: "Voy a estudiar" },
+      { title: "100. ¿Puedo?", cyrylic: "Могу я?", transcription: "Mogu ya?", translation: "¿Puedo?" },
+
+      { title: "101. Está prohibido", cyrylic: "Запрещено", transcription: "Zapreshcheno", translation: "Está prohibido" },
+      { title: "102. Está permitido", cyrylic: "Разрешено", transcription: "Razresheno", translation: "Está permitido" },
+      { title: "103. ¿Tienes tiempo?", cyrylic: "У тебя есть время?", transcription: "U tebya yest' vremya?", translation: "¿Tienes tiempo?" },
+      { title: "104. Estoy ocupado", cyrylic: "Я занят", transcription: "Ya zanyat", translation: "Estoy ocupado" },
+      { title: "105. ¿Qué hora llegas?", cyrylic: "Во сколько ты приедешь?", transcription: "Vo skol'ko ty priyedesh'?", translation: "¿A qué hora llegas?" },
+      { title: "106. Llevo una hora esperando", cyrylic: "Я жду уже час", transcription: "Ya zhdoo uzhe chas", translation: "Llevo una hora esperando" },
+      { title: "107. ¿Hablas inglés?", cyrylic: "Ты говоришь по-английски?", transcription: "Ty govorish' po-angliyski?", translation: "¿Hablas inglés?" },
+      { title: "108. Hablo un poco de ruso", cyrylic: "Я говорю немного по-русски", transcription: "Ya govoroo nemnogo po-russki", translation: "Hablo un poco de ruso" },
+      { title: "109. ¿Dónde vives?", cyrylic: "Где ты живёшь?", transcription: "Gde ty zhivosh'?", translation: "¿Dónde vives?" },
+      { title: "110. Vivo en Moscú", cyrylic: "Я живу в Москве", transcription: "Ya zhivoo v Moskve", translation: "Vivo en Moscú" },
+
+      { title: "111. ¿Cuántos años tienes?", cyrylic: "Сколько тебе лет?", transcription: "Skol'ko tebe let?", translation: "¿Cuántos años tienes?" },
+      { title: "112. Tengo 25 años", cyrylic: "Мне 25 лет", transcription: "Mne 25 let", translation: "Tengo 25 años" },
+      { title: "113. Hoy me siento bien", cyrylic: "Сегодня я чувствую себя хорошо", transcription: "Segodnya ya chuvstvoo sebya khorosho", translation: "Hoy me siento bien" },
+      { title: "114. Estoy cansado", cyrylic: "Я устал", transcription: "Ya ustal", translation: "Estoy cansado" },
+      { title: "115. Tengo frío", cyrylic: "Мне холодно", transcription: "Mne kholodno", translation: "Tengo frío" },
+      { title: "116. Tengo calor", cyrylic: "Мне жарко", transcription: "Mne zharko", translation: "Tengo calor" },
+      { title: "117. ¿Puedo sentarme?", cyrylic: "Можно сесть?", transcription: "Mozhno sezt'?", translation: "¿Puedo sentarme?" },
+      { title: "118. Por supuesto", cyrylic: "Конечно", transcription: "Konechno", translation: "Por supuesto" },
+      { title: "119. No hay problema", cyrylic: "Нет проблем", transcription: "Net problem", translation: "No hay problema" },
+      { title: "120. Muchas gracias", cyrylic: "Большое спасибо", transcription: "Bol'shoye spasibo", translation: "Muchas gracias" },
+
+      // --- B2: Avanzado (121-150) ---
+      { title: "121. En mi experiencia", cyrylic: "По моему опыту", transcription: "Po moyemu opyto", translation: "En mi experiencia" },
+      { title: "122. A pesar de que", cyrylic: "Несмотря на то что", transcription: "Nesmotrya na to chto", translation: "A pesar de que" },
+      { title: "123. Si hubiera sabido", cyrylic: "Если бы я знал", transcription: "Yesli by ya znal", translation: "Si hubiera sabido" },
+      { title: "124. ¿Has estado en...?", cyrylic: "Ты был в...?", transcription: "Ty byl v...?", translation: "¿Has estado en...?" },
+      { title: "125. Me encantó", cyrylic: "Мне очень понравилось", transcription: "Mne ochen' ponravilos'", translation: "Me encantó" },
+      { title: "126. No soporto", cyrylic: "Я не выношу", transcription: "Ya ne vynoshu", translation: "No soporto" },
+      { title: "127. Es una pena", cyrylic: "Это жаль", transcription: "Eto zhal'", translation: "Es una pena" },
+      { title: "128. ¿Te importa?", cyrylic: "Тебе не всё равно?", transcription: "Tebe ne vsyo ravno?", translation: "¿Te importa?" },
+      { title: "129. No tengo ni idea", cyrylic: "Я понятия не имею", transcription: "Ya ponimaniya ne imeyu", translation: "No tengo ni idea" },
+      { title: "130. ¿Qué has hecho?", cyrylic: "Что ты сделал?", transcription: "Chto ty sdelal?", translation: "¿Qué has hecho?" },
+
+      { title: "131. He estado estudiando", cyrylic: "Я учился", transcription: "Ya uchilsya", translation: "He estado estudiando" },
+      { title: "132. ¿Has terminado?", cyrylic: "Ты закончил?", transcription: "Ty zakonchil?", translation: "¿Has terminado?" },
+      { title: "133. Lo siento, llego tarde", cyrylic: "Извини, я опаздываю", transcription: "Izvini, ya opazdyvayu", translation: "Lo siento, llego tarde" },
+      { title: "134. No te preocupes", cyrylic: "Не волнуйся", transcription: "Ne volnuy'sya", translation: "No te preocupes" },
+      { title: "135. Tienes razón", cyrylic: "Ты прав", transcription: "Ty prav", translation: "Tienes razón" },
+      { title: "136. ¿Qué planes tienes?", cyrylic: "Какие у тебя планы?", transcription: "Kakie u tebya plany?", translation: "¿Qué planes tienes?" },
+      { title: "137. Voy a viajar", cyrylic: "Я поеду в путешествие", transcription: "Ya poyedoo v puteshestviye", translation: "Voy a viajar" },
+      { title: "138. ¿Qué recomiendas?", cyrylic: "Что ты порекомендуешь?", transcription: "Chto ty porekomenduyesh'?", translation: "¿Qué recomiendas?" },
+      { title: "139. Es increíble", cyrylic: "Это невероятно", transcription: "Eto neveroyatno", translation: "Es increíble" },
+      { title: "140. No puedo creerlo", cyrylic: "Я не могу поверить", transcription: "Ya ne mogoo poverit'", translation: "No puedo creerlo" },
+
+      { title: "141. ¿Qué te parece?", cyrylic: "Как тебе кажется?", transcription: "Kak tebe kazhetsya?", translation: "¿Qué te parece?" },
+      { title: "142. Vale la pena", cyrylic: "Это стоит того", transcription: "Eto stoit togo", translation: "Vale la pena" },
+      { title: "143. Estoy emocionado", cyrylic: "Я взволнован", transcription: "Ya vzvolnovan", translation: "Estoy emocionado" },
+      { title: "144. Me aburro", cyrylic: "Мне скучно", transcription: "Mne skuchno", translation: "Me aburro" },
+      { title: "145. ¿Qué quieres decir?", cyrylic: "Что ты хочешь сказать?", transcription: "Chto ty khochesh' skazat'?", translation: "¿Qué quieres decir?" },
+      { title: "146. Déjame en paz", cyrylic: "Оставь меня в покое", transcription: "Ostav' menya v pokoe", translation: "Déjame en paz" },
+      { title: "147. Estoy de acuerdo", cyrylic: "Я согласен", transcription: "Ya soglasen", translation: "Estoy de acuerdo" },
+      { title: "148. No estoy de acuerdo", cyrylic: "Я не согласен", transcription: "Ya ne soglasen", translation: "No estoy de acuerdo" },
+      { title: "149. ¿Te acuerdas?", cyrylic: "Ты помнишь?", transcription: "Ty pomnish'?", translation: "¿Te acuerdas?" },
+      { title: "150. Hasta la próxima", cyrylic: "До следующего раза", transcription: "Do sleduyushchego raza", translation: "Hasta la próxima" }
+    ];
+
+    // === RESTO DEL CÓDIGO (igual que antes) ===
+    let currentLessonIndex = 0;
+    const completedLessons = JSON.parse(localStorage.getItem("rusoFacilCompleted")) || [];
+
+    const lessonMenu = document.getElementById("lessonMenu");
+    const lessonTitle = document.getElementById("lessonTitle");
+    const cyrylic = document.getElementById("cyrylic");
+    const transcription = document.getElementById("transcription");
+    const translation = document.getElementById("translation");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const answerInput = document.getElementById("answerInput");
+    const result = document.getElementById("result");
+    const speechResult = document.getElementById("speechResult");
+    const playBtn = document.getElementById("playBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedValue = document.getElementById("speedValue");
+    const micBtn = document.getElementById("micBtn");
+
+    function loadMenu() {
+      lessonMenu.innerHTML = "";
+      lessons.forEach((lesson, index) => {
+        const li = document.createElement("li");
+        li.textContent = lesson.title;
+        if (completedLessons.includes(index)) {
+          li.classList.add("completed");
+          li.innerHTML += " <span class='check'>✔️</span>";
+        }
+        if (index === currentLessonIndex) li.classList.add("current");
+        li.addEventListener("click", () => {
+          currentLessonIndex = index;
+          loadLesson();
+          updateMenu();
+        });
+        lessonMenu.appendChild(li);
+      });
+    }
+
+    function loadLesson() {
+      const lesson = lessons[currentLessonIndex];
+      lessonTitle.textContent = lesson.title;
+      cyrylic.textContent = lesson.cyrylic;
+      transcription.textContent = lesson.transcription;
+      translation.textContent = lesson.translation;
+      prevBtn.disabled = currentLessonIndex === 0;
+      nextBtn.disabled = currentLessonIndex === lessons.length - 1;
+      result.innerHTML = "";
+      speechResult.innerHTML = "";
+      answerInput.value = "";
+    }
+
+    function updateMenu() {
+      document.querySelectorAll(".lesson-menu li").forEach((li, index) => {
+        li.className = "";
+        if (completedLessons.includes(index)) li.classList.add("completed");
+        if (index === currentLessonIndex) li.classList.add("current");
+        if (completedLessons.includes(index)) {
+          li.innerHTML = li.textContent + " <span class='check'>✔️</span>";
+        }
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (currentLessonIndex < lessons.length - 1) {
+        currentLessonIndex++;
+        loadLesson();
+        updateMenu();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentLessonIndex > 0) {
+        currentLessonIndex--;
+        loadLesson();
+        updateMenu();
+      }
+    });
+
+    checkBtn.addEventListener("click", () => {
+      const answer = answerInput.value.trim().toLowerCase();
+      const expected = lessons[currentLessonIndex].cyrylic.toLowerCase().replace(/[^\w]/g, "");
+      result.innerHTML = "";
+      if (answer.replace(/[^\w]/g, "").includes(expected)) {
+        result.innerHTML = "<div class='message'>¡Correcto! 🎉</div>";
+        if (!completedLessons.includes(currentLessonIndex)) {
+          completedLessons.push(currentLessonIndex);
+          completedLessons.sort();
+          localStorage.setItem("rusoFacilCompleted", JSON.stringify(completedLessons));
+          updateMenu();
+        }
+      } else {
+        result.innerHTML = "<div class='message error'>Inténtalo de nuevo.</div>";
+      }
+    });
+
+    speedSlider.addEventListener("input", () => {
+      speedValue.textContent = speedSlider.value + "x";
+    });
+
+    playBtn.addEventListener("click", () => {
+      const u = new SpeechSynthesisUtterance();
+      u.text = cyrylic.textContent;
+      u.lang = "ru-RU";
+      u.rate = parseFloat(speedSlider.value);
+      window.speechSynthesis.speak(u);
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      window.speechSynthesis.pause();
+    });
+
+    micBtn.addEventListener("click", () => {
+      if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+        speechResult.innerHTML = "<div class='message error'>Navegador no compatible.</div>";
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const r = new SpeechRecognition();
+      r.lang = "ru-RU";
+      r.onresult = e => {
+        const t = e.results[0][0].transcript;
+        speechResult.innerHTML = `<div class='message'>Escuchado: ${t}</div>`;
+      };
+      r.onerror = e => {
+        speechResult.innerHTML = `<div class='message error'>Error: ${e.error}</div>`;
+      };
+      r.start();
+      micBtn.textContent = "🛑 Detener";
+      r.onend = () => micBtn.textContent = "🎤 Habla ahora";
+      micBtn.onclick = () => { r.stop(); micBtn.textContent = "🎤 Habla ahora"; micBtn.onclick = arguments.callee; };
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      setTimeout(() => {
+        if (!localStorage.getItem("pwaPromptDismissed")) {
+          if (confirm("¿Instalar 'Ruso Fácil' para usarla sin internet?")) {
+            e.prompt();
+            e.userChoice.then(() => localStorage.setItem("pwaPromptDismissed", "true"));
+          } else {
+            localStorage.setItem("pwaPromptDismissed", "true");
+          }
+        }
+      }, 2000);
+    });
+
+    loadMenu();
+    loadLesson();
+  </script>
+
+  <script>
+    const manifest = {
+      "name": "Ruso Fácil",
+      "short_name": "Ruso",
+      "start_url": ".",
+      "display": "standalone",
+      "background_color": "#0D47A1",
+      "theme_color": "#1565C0",
+      "description": "Aprende ruso con 150 lecciones, audio y pronunciación",
+      "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/1059/1059685.png", "sizes": "192x192", "type": "image/png" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = url;
+    document.head.appendChild(link);
+  </script>
+</body>
+</html>
